@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- ORANGE PHONE EDIT: Fence Builder Simulator v1 -->
+<!-- ORANGE PHONE EDIT: Fence Builder Simulator v2 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3ead8">
@@ -134,6 +134,7 @@ header button{height:43px;width:52px;font-size:23px;color:var(--deep)}
   <p>Drag a string along the ground where the fence goes. The tag tells you how long it is and how far inside the property line it sits. Tap the string with the gate tool to leave an opening.</p>
   <p>Hold Dig at each flag. Taller fences need deeper holes. Then drop in a post, get the bubble in the middle, line the top up with the mark, and hold to pour concrete. Whatever lean it has when the pour ends, it keeps.</p>
   <p>Give the concrete a few seconds, then drag from post to post to hang beams. Drag along the beams to nail boards. The pretty side of the boards faces the side you are standing on.</p>
+  <p>The truck comes with enough posts, beams and concrete to start any job. The lumber yard has the rest.</p>
   <p>If you make a mistake, the hammer takes things apart. When the whole run is up, call the customer out from the clipboard.</p>
   <p>Drag the picture to look around and pinch to zoom. Tap the ground and your worker walks there. On a keyboard the arrows move, the space bar works, E gets in and out, Q is the small button and V is the view.</p>
   <p>Every fence you finish stays up, and your place is saved on this phone.</p>
@@ -286,9 +287,9 @@ vec3 light(vec3 c,vec3 n,float w){float d=max(0.,(dot(n,uSun)+w)/(1.+w));return 
 vec3 fog(vec3 c,vec3 p){float d=distance(p,uEye);return mix(c,vec3(.78,.89,.95),1.-exp(-d*d*2.2e-6));}`;
 const PM=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in float m;uniform mat4 M,VP,SM;out vec3 vP,vN,vC,vO;out vec4 vS;flat out int vM;
 void main(){vec4 w=M*vec4(p,1);vP=w.xyz;vN=mat3(M)*n;vC=c;vO=p;vM=int(m+.5);vS=SM*(w+vec4(vN*.06,0));gl_Position=VP*w;}`,
-`in vec3 vP,vN,vC,vO;flat in int vM;out vec4 o;uniform float uFade;uniform vec3 uTint;${GL_NOISE}${GL_LIT}
+`in vec3 vP,vN,vC,vO;flat in int vM;out vec4 o;uniform float uFade;uniform vec3 uTint;uniform vec4 uCoat;${GL_NOISE}${GL_LIT}
 void main(){if(uFade>0.){ivec2 q=ivec2(gl_FragCoord.xy)&1;float b=float(q.x*2+q.y*3-4*q.x*q.y)/4.+.12;if(b<uFade)discard;}
- vec3 c=vC*uTint,n=normalize(vN);float dst=distance(vP,uEye),nr=1.-smoothstep(30.,120.,dst),w=0.;
+ vec3 c=mix(vC*uTint,uCoat.rgb*(.8+.2*vC.g),uCoat.a),n=normalize(vN);float dst=distance(vP,uEye),nr=1.-smoothstep(30.,120.,dst),w=0.;
  if(vM==8){o=vec4(fog(c,vP),1);return;}
  if(vM==9){vec2 u=vec2(vC.x-10.,vC.y);vec2 a=vec2(u.x+u.y,u.x-u.y)*3.;vec2 f=abs(fract(a)-.5);vec2 fw=fwidth(a);float k=max(fw.x,fw.y);float t=max(.07,min(k*.9,.5));if(k>.55){if((int(gl_FragCoord.x)+int(gl_FragCoord.y))%3!=0)discard;}else if(min(f.x,f.y)>t)discard;c=vec3(.66,.69,.71);n=dot(n,uEye-vP)<0.?-n:n;}
  else if(vM==1){float g=vn(vec2((vO.x+vO.z)*11.,vO.y*.8))*.6+vn(vec2((vO.x+vO.z)*34.,vO.y*2.))*.4;c*=mix(1.,.74+.46*g,nr);}
@@ -305,7 +306,7 @@ const PS=prog(`layout(location=0)in vec3 p;layout(location=3)in float m;uniform 
 const PG=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;uniform mat4 VP,SM;out vec3 vP,vN;out vec4 vS;void main(){vP=p;vN=n;vS=SM*vec4(p+n*.05,1);gl_Position=VP*vec4(p,1);}`,
 `in vec3 vP,vN;out vec4 o;uniform sampler2D uG;${GL_NOISE}${GL_LIT}
 void main(){vec3 c=texture(uG,vP.xz/700.+.5).rgb;float d=distance(vP,uEye),g=smoothstep(1.04,1.16,c.g/max(c.r,.01));float nr=1.-smoothstep(20.,150.,d);
- float a=vn(vP.xz*.35)*.5+vn(vP.xz*2.3)*.3+vn(vP.xz*9.)*.2;c*=mix(1.,mix(.92+.16*vn(vP.xz*7.),.72+.56*a,g),mix(.45,1.,nr));o=vec4(fog(light(c,normalize(vN),0.),vP),1);}`);
+ float a=vn(vP.xz*.35)*.5+vn(vP.xz*2.3)*.3+vn(vP.xz*9.)*.2;c*=mix(1.,mix(mix(.985+.03*vn(vP.xz*.5),.94+.12*vn(vP.xz*5.),smoothstep(.05,.16,1.-c.b/max(c.r,.01))),.72+.56*a,g),mix(.45,1.,nr));o=vec4(fog(light(c,normalize(vN),0.),vP),1);}`);
 const PT=prog(`uniform mat4 VP,SM;uniform vec3 uC;uniform vec3 uEye;uniform float uT;uniform sampler2D uG,uH;out vec3 vP,vN,vC;out vec4 vS;
 float h1(ivec2 p,int s){uint h=uint(p.x*374761393^p.y*668265263^s*1103515245);h=(h^(h>>13u))*1274126177u;h^=h>>16u;return float(h&65535u)/65535.;}
 float ht(vec2 p){vec2 g=clamp((p+350.)/2.5,vec2(0),vec2(279.99));ivec2 i=ivec2(g);vec2 f=g-vec2(i);return mix(mix(texelFetch(uH,i,0).r,texelFetch(uH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(uH,i+ivec2(0,1),0).r,texelFetch(uH,i+ivec2(1,1),0).r,f.x),f.y);}
@@ -342,8 +343,8 @@ function stepBits(dt){for(let i=BITS.length-1;i>=0;i--){const p=BITS[i];p.t-=dt;
 
 let VP=ID,SMx=ID,EYE=[0,5,0],VW=ID,PF=1,ASP=1,CW=1,CH=1,TNOW=0;
 const DYN=[]; // [mesh, matrix, tint, noshadow]
-const draw=(g,m,t,ns)=>{if(g&&g.n)DYN.push([g,m||ID,t||null,ns]);};
-const ONE=[1,1,1];
+const draw=(g,m,t,ns,coat)=>{if(g&&g.n)DYN.push([g,m||ID,t||null,ns,coat]);};
+const ONE=[1,1,1],NOCOAT=[0,0,0,0];
 function seen(c,r){const m=VP,x=m[0]*c[0]+m[4]*c[1]+m[8]*c[2]+m[12],y=m[1]*c[0]+m[5]*c[1]+m[9]*c[2]+m[13],w=m[3]*c[0]+m[7]*c[1]+m[11]*c[2]+m[15];if(w<-r)return false;const k=r*(1+PF*1.6);return Math.abs(x)<w+k&&Math.abs(y)<w+k;}
 function resize(){const s=$('stage'),q=Math.min(devicePixelRatio||1,QUAL);CW=s.clientWidth;CH=s.clientHeight;const w=Math.max(1,CW*q|0),h=Math.max(1,CH*q|0);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}ASP=w/h;}
 let QUAL=1.75;
@@ -360,11 +361,11 @@ function render(CAM){ // CAM: tx ty tz yaw pitch dist
   for(const[g,m,,ns]of DYN)if(!ns){gl.uniformMatrix4fv(PS.u.M,false,m);gl.bindVertexArray(g.vao);gl.drawArrays(gl.TRIANGLES,0,g.n);}
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TSH);
-  lit(PM);gl.uniform3fv(PM.u.uTint,ONE);gl.uniformMatrix4fv(PM.u.M,false,ID);gl.uniform1f(PM.u.uFade,0);
+  lit(PM);gl.uniform3fv(PM.u.uTint,ONE);gl.uniformMatrix4fv(PM.u.M,false,ID);gl.uniform1f(PM.u.uFade,0);gl.uniform4f(PM.u.uCoat,0,0,0,0);
   let fade=0;for(const k of CHUNK){if(!seen(k.g.c,k.g.r))continue;const bl=k.lot>=0?blocked(k,CAM):0;if(bl===2)continue;const f=bl?.68:0;if(f!==fade){gl.uniform1f(PM.u.uFade,f);fade=f;}gl.bindVertexArray(k.g.vao);gl.drawArrays(gl.TRIANGLES,0,k.g.n);}
-  if(fade)gl.uniform1f(PM.u.uFade,0);
+  if(fade)gl.uniform1f(PM.u.uFade,0);gl.uniform4f(PM.u.uCoat,0,0,0,0);
   for(const k of FENCES)if(k.n&&seen(k.c,k.r)){gl.bindVertexArray(k.vao);gl.drawArrays(gl.TRIANGLES,0,k.n);}
-  for(const[g,m,t]of DYN){gl.uniformMatrix4fv(PM.u.M,false,m);gl.uniform3fv(PM.u.uTint,t||ONE);gl.bindVertexArray(g.vao);gl.drawArrays(gl.TRIANGLES,0,g.n);}
+  for(const[g,m,t,,ct]of DYN){gl.uniform4fv(PM.u.uCoat,ct||NOCOAT);gl.uniformMatrix4fv(PM.u.M,false,m);gl.uniform3fv(PM.u.uTint,t||ONE);gl.bindVertexArray(g.vao);gl.drawArrays(gl.TRIANGLES,0,g.n);}
   lit(PG);gl.bindVertexArray(GV.v);gl.drawElements(gl.TRIANGLES,GV.n,gl.UNSIGNED_INT,0);
   if(D<60){lit(PT);const k=Math.min(D*.4,14);gl.uniform3f(PT.u.uC,EYE[0]+Math.sin(CAM.yaw)*(k+14),0,EYE[2]+Math.cos(CAM.yaw)*(k+14));gl.bindVertexArray(EMPTY);gl.drawArraysInstanced(gl.TRIANGLES,0,9,10000);}
   if(BITS.length){let o=0;for(const p of BITS){bd.set([p.x,p.y,p.z,p.s[0],p.s[1],p.s[2],p.a,p.b,p.e,p.c[0],p.c[1],p.c[2]],o);o+=12;}lit(PI_);gl.bindVertexArray(BV.v);gl.bindBuffer(gl.ARRAY_BUFFER,BV.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,bd,0,o);gl.drawArraysInstanced(gl.TRIANGLES,0,BV.n,BITS.length);}
@@ -505,7 +506,7 @@ const SK=[.82,.6,.45];function person(shirt,pants,hat){const t=new Mesh(),l=new 
   t.ball(0,5.65,0,.5,.58,.52,9,SK);if(hat===1){t.ball(0,5.8,0,.62,.55,.66,10,[1,.75,.1],0,true);t.box(-.5,5.78,.4,.5,5.88,.95,[1,.75,.1]);}else t.ball(0,5.82,-.06,.56,.5,.56,8,hat||[.4,.3,.22],.15,true);
   t.m=8;for(const x of[-.18,.18])t.box(x-.06,5.62,.46,x+.06,5.76,.54,[.12,.1,.1]);t.m=0;l.box(-.3,-2.7,-.3,.3,.05,.3,pants);l.box(-.31,-2.75,-.32,.31,-2.4,.62,[.28,.2,.14]);a.box(-.2,-1.2,-.2,.2,.1,.2,shirt);a.box(-.17,-2,-.17,.17,-1.2,.17,SK);return{t:t.up(),l:l.up(),a:a.up()};}
 const ME=person([1,.5,.12],[.25,.33,.47],1),HAND=person([.3,.55,.65],[.4,.36,.3],1),CUST=[person([.75,.35,.45],[.35,.35,.42],[.85,.83,.8]),person([.35,.5,.35],[.42,.36,.28],[.3,.22,.15]),person([.4,.4,.65],[.3,.3,.32],[.65,.4,.2])];
-function drawPerson(K,x,z,h,ph,sw,arm){const y=hAt(x,z)+Math.abs(Math.sin(ph))*.1*sw,B=M4.trs(x,y,z,h);draw(K.t,B);const s=Math.sin(ph)*.7*sw;draw(K.l,M4.mul(B,M4.trs(-.38,2.75,0,0,s)));draw(K.l,M4.mul(B,M4.trs(.38,2.75,0,0,-s)));draw(K.a,M4.mul(B,M4.trs(-.96,4.75,0,0,arm!=null?-arm:-s)));draw(K.a,M4.mul(B,M4.trs(.96,4.75,0,0,arm!=null?-arm*.9:s)));}
+function drawPerson(K,x,z,h,ph,sw,arm,o){const y=hAt(x,z)+Math.abs(Math.sin(ph))*.1*sw,c=o&&o.coat,D=(g,m)=>draw(g,m,null,0,c),B=o&&o.fall?M4.trs(x,y+.45*o.fall,z,h,-1.5*o.fall):M4.trs(x,y,z,h);D(K.t,B);const s=Math.sin(ph)*.7*sw,w=arm>2?Math.sin(TNOW*19)*.35:0;D(K.l,M4.mul(B,M4.trs(-.38,2.75,0,0,s)));D(K.l,M4.mul(B,M4.trs(.38,2.75,0,0,-s)));D(K.a,M4.mul(B,M4.trs(-.96,4.75,0,0,arm!=null?-arm+w:-s)));D(K.a,M4.mul(B,M4.trs(.96,4.75,0,0,arm!=null?-arm*.9-w:s)));}
 const mkM=f=>{const m=new Mesh();f(m);return m.up();};
 const T_AUG=mkM(m=>{m.box(-.8,3.2,-.1,.8,3.4,.1,[.2,.2,.22]);m.box(-.4,2.5,-.35,.4,3.2,.35,[.9,.25,.15]);m.cyl(0,-3,0,.08,.08,5.5,6,[.5,.5,.52]);for(let i=0;i<14;i++){const a=i*.8,b=a+.8,y=-3+i*.22;m.quad([0,y,0],[Math.cos(a)*.42,y,Math.sin(a)*.42],[Math.cos(b)*.42,y+.22,Math.sin(b)*.42],[0,y+.22,0],[.6,.6,.62]);}}),
  T_HAM=mkM(m=>{m.box(-.06,-.1,-.06,.06,1.3,.06,[.7,.5,.3]);m.box(-.12,1.2,-.4,.12,1.5,.35,[.35,.36,.4]);}),T_GUN=mkM(m=>{m.box(-.1,0,-.2,.1,.5,.7,[1,.5,.1]);m.box(-.08,-.45,-.1,.08,.1,.15,[.2,.2,.22]);m.box(-.1,-.5,.35,.1,.1,.6,[.3,.3,.33]);}),
@@ -628,7 +629,7 @@ function press(){ // one tap of the big button
   if(TOOL==='post'){const p=nearPost(p=>(p.st<2&&p.d>=12)||p.st===2,5);if(!p){const q=nearPost(p=>p.st===0,5);toast(q?'That hole is not deep enough to hold anything yet.':'Walk up to a hole first.');return;}
     if(p.st<2){if(!use(F.type+':post',1,TYPES[F.type].u[0].toLowerCase()+'s'))return;const a=R()*6.28,r=.3+R()*.3;p.st=2;p.lx=Math.cos(a)*r;p.lz=Math.sin(a)*r;p.dh=(R()<.5?-1:1)*(1.2+R()*2.4);p.ty=wantTop(F,p);p.pour=0;F.dp=1;thud();}LVP=p;POUR=false;}
   if(TOOL==='beam'){const T=TYPES[F.type],b=nearBay(b=>!b.gate&&b.rails<T.rails,7);if(b)hangRail(b);else toast(F.bays.length?'No bay here needs a beam.':'Nothing to hang a beam on yet.');}
-  if(TOOL==='board'||TOOL==='paint'){lastItem=null;const T=TYPES[F.type];if(TOOL==='paint'&&!T.fin)return toast(`${T.n} does not get painted.`);if(!findItem(TOOL,24)){const b=nearBay(b=>!b.gate&&b.rails<T.rails,8);toast(TOOL==='board'?(b?'Finish hanging the beams on this bay first.':'Nothing to nail up around here.'):'Nothing to paint around here.');}}
+  if(TOOL==='board'||TOOL==='paint'){lastItem=null;if(TOOL==='paint'&&custD()<6.5)return;const T=TYPES[F.type];if(TOOL==='paint'&&!T.fin)return toast(`${T.n} does not get painted.`);if(!findItem(TOOL,24)){const b=nearBay(b=>!b.gate&&b.rails<T.rails,8);toast(TOOL==='board'?(b?'Finish hanging the beams on this bay first.':'Nothing to nail up around here.'):'Nothing to paint around here.');}}
   if(TOOL==='dig'){const p=digT();if(!p)toast('Walk up to a flag first. You can tap it.');}}
 function holding(dt){ // the big button held down
   const j=J();ACT=0;if(!j||me.in)return;const F=j.F;
@@ -636,10 +637,25 @@ function holding(dt){ // the big button held down
   if(TOOL==='dig'){const p=digT();if(p){const nd=need(F.H);ACT=clamp(p.d/nd,0,1);if(HOLD){me.h=Math.atan2(p.x-me.x,p.z-me.z);if(!p.rk){p.rk=1;p.rock=j.rocky&&R()<.4?7+R()*12:0;}if(stuck(p)){once('You hit a rock. Tap Pry until it pops loose.',1);loop('aug',0);return;}const was=p.d;p.d=Math.min(46,p.d+(S.up.big?26:S.up.auger?14:7)*dt);DIGGING=.1;if(Math.floor(was)!==Math.floor(p.d)){F.dp=1;for(let k=0;k<3;k++)bit(p.x,p.g+.2,p.z,R()*5-2.5,3+R()*4,R()*5-2.5,[.22,.18,.22],[.47,.33,.21],1);}
       if(was<nd&&p.d>=nd){ding();toast(`${nd} inches. That is deep enough for ${F.H} feet of fence.`);HOLD=false;}
       if(!p.hit&&p.d>=13){const[d,u]=utilDist(lotJ(),p.x,p.z);if(d<1.15){p.hit=1;j.dmg.util++;S.cash-=250;HOLD=false;geyser.push({n:u.n,x:p.x,z:p.z,t:9});bad();toast(`You hit the ${u.n.toLowerCase()} line. The repair is $250.`,1);}}}}}
-  if(HOLD&&(TOOL==='board'||TOOL==='paint')){nailT-=dt;const m=TOOL;if(nailT<=0){const it=findItem(m,24);if(it){const rd=hyp(it.x-me.x,it.z-me.z);if(rd>3.6)goItem(it);if(rd<6.5){if(!doItem(m,it.b,it.i)){HOLD=false;return;}if(m==='paint'&&S.up.spray)for(let k=0;k<3;k++){const o=findItem(m,5);if(o)doItem(m,o.b,o.i);}nailT=m==='board'?(TYPES[F.type].flat?2:1)*(S.up.gun?.05:.125):.085;}}else HOLD=false;}if(m==='paint')SPRAY=.1;}
-  if(HOLD&&TOOL==='ham'){knockT-=dt;if(knockT<=0){knockT=.32;const o=j.old&&hammer(j.old);if(!o&&!hammer(F)){HOLD=false;toast('Nothing here to knock apart.');}else done0();}}
+  if(HOLD&&(TOOL==='board'||TOOL==='paint')){nailT-=dt;const m=TOOL;if(m==='paint'&&custD()<6.5){if(nailT<=0){nailT=.09;if(!paintGuy()){HOLD=false;return;}}SPRAY=.1;return;}if(nailT<=0){const it=findItem(m,24);if(it){const rd=hyp(it.x-me.x,it.z-me.z);if(rd>3.6)goItem(it);if(rd<6.5){if(!doItem(m,it.b,it.i)){HOLD=false;return;}if(m==='paint'&&S.up.spray)for(let k=0;k<3;k++){const o=findItem(m,5);if(o)doItem(m,o.b,o.i);}nailT=m==='board'?(TYPES[F.type].flat?2:1)*(S.up.gun?.05:.125):.085;}}else HOLD=false;}if(m==='paint')SPRAY=.1;}
+  if(HOLD&&TOOL==='ham'){knockT-=dt;if(knockT<=0){knockT=.32;if(cust.fall<=0&&custD()<4.6){whack();return;}const o=j.old&&hammer(j.old);if(!o&&!hammer(F)){if(custD()>16){HOLD=false;toast('Nothing here to knock apart.');}}else done0();}}
   if(Q.length&&(TOOL==='board'||TOOL==='paint')){nailT-=dt;let n=3;while(Q.length&&nailT<=0&&n--){const[b,i]=Q[0],p=itemAt(F,b,i),d=hyp(p.x-me.x,p.z-me.z);if(d>9){goItem(p);break;}if(d>4)goItem(p);Q.shift();if(!doItem(TOOL,b,i)){Q=[];break;}nailT+=(TOOL==='board'?(S.up.gun?.045:.11):S.up.spray?.03:.08);}if(!Q.length||nailT<-.2)nailT=0;if(TOOL==='paint')SPRAY=.1;}}
 let DIGGING=0,SPRAY=0;
+// ---- the customer has opinions about hammers and paint. ORANGE PHONE EDIT v2
+const cust={key:''},custD=()=>J()&&cust.key?hyp(cust.x-me.x,cust.z-me.z):1e9;let yellT=-9;
+function yell(a,n){if(TNOW-yellT<1.5)return;yellT=TNOW;const j=J();mumble(j.pitch*1.7,n||4);toast(`${j.who}: ${pick2(a)}`,1);}
+const pick2=a=>a[(R()*a.length)|0];
+function whack(){const j=J();j.hits=(j.hits||0)+1;cust.fall=1.3;cust.scare=9;thud();tone(700,.25,.18,'sine',180);const y=hAt(cust.x,cust.z);for(let i=0;i<14;i++)bit(cust.x,y+5.5,cust.z,R()*12-6,4+R()*6,R()*12-6,[.22,.22,.05],[1,.85,.2],1.1);const a=Math.atan2(cust.x-me.x,cust.z-me.z);cust.x+=Math.sin(a)*2;cust.z+=Math.cos(a)*2;yellT=-9;yell(j.hits<2?['Ow. What is the matter with you?','Hey! I am not a post!']:j.hits<4?['Again? Really?','This is coming out of your pay.']:['I am telling everyone about this.','You are the worst fence person I ever hired.'],6);save();}
+function paintGuy(){const j=J(),c=cust;if(!use('stain',.02,'paint'))return false;if(j.coat==null||j.coat!==S.stain){j.coat=S.stain;j.cover=.25;}j.cover=Math.min(.94,(j.cover||0)+.09);cust.scare=Math.max(cust.scare,2.5);const k=STAINS[S.stain][1],y=hAt(c.x,c.z);for(let i=0;i<4;i++)bit(c.x+R()-.5,y+1+R()*4.5,c.z+R()-.5,R()*4-2,2,R()*4-2,[.12,.12,.12],k,.6);yell(['That is my good shirt.','I said paint the fence.','It is in my ears.',`I did not order ${STAINS[S.stain][0].toLowerCase()}.`]);return true;}
+function people(dt){const j=J();if(!j){cust.key='';return;}const L=lotJ(),[hx,hz]=L.w(5,21),key=j.lot+j.who;if(cust.key!==key)Object.assign(cust,{key,x:hx,z:hz,h:0,ph:0,sw:0,fall:0,scare:0});
+  if(me.in)cust.scare=Math.min(cust.scare,1);const d=custD();if(HOLD&&TOOL==='ham'&&d<13){if(cust.scare<=0)yell(['Whoa, whoa, watch the hammer!','Put that down!']);cust.scare=Math.max(cust.scare,3.5);}
+  let gx=0,gz=0,sp=0;if(cust.fall>0){cust.fall-=dt;}else if(cust.scare>0){cust.scare-=dt;if(d<34){const a=Math.atan2(cust.x-me.x,cust.z-me.z)+(cust.bend||0);gx=Math.sin(a);gz=Math.cos(a);sp=12.5;}}else{const e=hyp(hx-cust.x,hz-cust.z);if(e>1){gx=(hx-cust.x)/e;gz=(hz-cust.z)/e;const c=Math.cos(cust.bend||0),s=Math.sin(cust.bend||0);[gx,gz]=[gx*c+gz*s,gz*c-gx*s];sp=6;}}
+  if(sp){const ox=cust.x,oz=cust.z;cust.x+=gx*sp*dt;cust.z+=gz*sp*dt;for(const b of BOX){const r=1.2;if(cust.x>b[0]-r&&cust.x<b[2]+r&&cust.z>b[1]-r&&cust.z<b[3]+r){const q=[cust.x-b[0]+r,b[2]+r-cust.x,cust.z-b[1]+r,b[3]+r-cust.z],i=q.indexOf(Math.min(...q));if(i===0)cust.x=b[0]-r;if(i===1)cust.x=b[2]+r;if(i===2)cust.z=b[1]-r;if(i===3)cust.z=b[3]+r;}}for(const t of TREES){const e=hyp(cust.x-t[0],cust.z-t[1]),r=t[2]+.8;if(e<r&&e>.001){cust.x=t[0]+(cust.x-t[0])/e*r;cust.z=t[1]+(cust.z-t[1])/e*r;}}
+    cust.x=clamp(cust.x,-335,335);cust.z=clamp(cust.z,-328,328);const mv=hyp(cust.x-ox,cust.z-oz);if(mv<sp*dt*.5){if(!cust.bend)cust.bend=R()<.5?1.3:-1.3;cust.bt=1.4;}if(cust.bt>0){cust.bt-=dt;if(cust.bt<=0)cust.bend=0;}cust.h+=nA(Math.atan2(cust.x-ox,cust.z-oz)-cust.h)*Math.min(1,dt*10);cust.ph+=dt*(sp>8?15:9);cust.sw=1;}
+  else{cust.sw*=.85;cust.h+=nA(Math.atan2(me.x-cust.x,me.z-cust.z)-cust.h)*Math.min(1,dt*6);}}
+function drawCust(){const j=J();if(!cust.key)return;const f=cust.fall>0?clamp(Math.min((1.3-cust.fall)*6,cust.fall*4),0,1):0;drawPerson(CUST[j.lot%3],cust.x,cust.z,cust.h,cust.ph,cust.sw,cust.scare>0&&!f?2.8:null,{fall:f,coat:j.coat!=null?[...STAINS[j.coat][1],j.cover]:null});}
+function starter(j){if(j.kit)return;j.kit=1;const T=TYPES[j.F.type],t=j.F.type,add=(k,n,lb)=>{let a=n-Math.floor(S.inv[k]||0);a=Math.min(a,Math.floor((CAP()-weight())/lb));if(a>0)S.inv[k]=(S.inv[k]||0)+a;};add(t+':rail',T.rails*3,T.lb[1]);add(t+':post',4,T.lb[0]);add('bag',8,50);if(T.w)add(t+':fill',fillN(T,j.F,8)*2,T.lb[2]);}
+if(S.job)starter(S.job);
 function done0(){const j=J();if(j.old&&!j.old.bays.length&&!j.old.posts.length){dropMesh(j.old);j.old=null;toast('The old fence is gone.');save();}}
 function secondary(){const j=J();if(!j)return;const F=j.F;
   if(TOOL==='str'){MODE=MODE?'':'move';selEnd=null;}
@@ -693,7 +709,7 @@ $('phone').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();c
   else if(a[0]==='p'){const k=[.85,1,1.35][+a[1]];if(a==='p2'&&!r.offer&&R()>.3+.06*avg()){r.offer=1;mumble(j.pitch,5);}else{j.price=Math.round(j.fair*k/5)*5;accept(j);return;}}
   else{j.ask[a]=1;mumble(j.pitch,8);}phoneUI();};
 const avg=()=>S.stars.length?S.stars.reduce((a,b)=>a+b,0)/S.stars.length:3;
-function accept(j){j.dep=Math.round(j.price*.6);S.cash+=j.dep;const type=j.type,H=j.ask.hgt||S.done===0?j.H:TYPES[type].hs[0];j.F=newF(type,H);j.F.sp=8;j.F.lot=j.lot;if(j.k==='swap')j.old=oldFence(j);S.job=j;S.lastK=j.k;ringing=null;phoneUI();ding();toast(`${money(j.dep)} deposit. Follow the orange arrow to ${addr(j)}.`);save();}
+function accept(j){j.dep=Math.round(j.price*.6);S.cash+=j.dep;const type=j.type,H=j.ask.hgt||S.done===0?j.H:TYPES[type].hs[0];j.F=newF(type,H);j.F.sp=8;j.F.lot=j.lot;if(j.k==='swap')j.old=oldFence(j);S.job=j;starter(j);S.lastK=j.k;ringing=null;phoneUI();ding();toast(`${money(j.dep)} deposit. A few posts and beams are on the truck. Follow the orange arrow to ${addr(j)}.`);save();}
 // =============== the clipboard
 function sketch(c,j){const L=LOTS[j.lot],w=c.width=640,h=c.height=820,x=c.getContext('2d'),k=5.6,X=(u,v)=>[w/2-u*k,h-52-v*k],rc=(a,b,e,d)=>{const p=X(a,b),q=X(e,d);x.rect(p[0],p[1],q[0]-p[0],q[1]-p[1]);};x.fillStyle='#fffefa';x.fillRect(0,0,w,h);x.strokeStyle='#cfe0ea';x.lineWidth=1;for(let i=0;i<w;i+=k*5){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();}for(let i=h-52;i>0;i-=k*5){x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke();}
   x.font='22px "Trebuchet MS",sans-serif';x.textAlign='center';x.strokeStyle='#d0457c';x.lineWidth=2;x.setLineDash([12,8]);x.beginPath();rc(47,0,-47,130);x.stroke();x.setLineDash([]);x.strokeStyle='#6b6457';x.lineWidth=3;x.fillStyle='#f3ead8';x.beginPath();rc(20,30,-20,60);rc(Math.max(L.g*20,L.g*38),34,Math.min(L.g*20,L.g*38),58);x.fill();x.stroke();x.fillStyle='#6b6457';let p=X(0,45);x.fillText('House',p[0],p[1]);p=X(L.g*29,45);x.fillText('Garage',p[0],p[1]);p=X(0,-6);x.fillText(`Street, ${STREET[L.st]}`,p[0],p[1]+4);p=X(0,136);
@@ -733,12 +749,13 @@ function score(j){const F=j.F,T=TYPES[F.type],W=TYPES[j.type],L=LOTS[j.lot],miss
   if(j.face&&T.w&&!/link|iron/.test(F.type)){const hc=inRef(j);let ok=0,t=0;for(const b of F.bays){if(b.gate||!b.side)continue;const I=bayInfo(F,b),x=(I.p.x+I.q.x)/2,z=(I.p.z+I.q.z)/2,o=((x-hc[0])*I.nx+(z-hc[1])*I.nz)*b.side>0;t++;if(o===(j.face==='out'))ok++;}add(6,t?ok/t:1,ok===t?'The pretty side faces the right way.':ok?'The pretty side switches back and forth.':'The pretty side is facing the wrong way.');}
   if(j.stout){add(5,F.sp<=6?1:0,F.sp<=6?'The posts are close enough for the wind.':'They asked for posts no more than 6 feet apart.');}
   const D=j.dmg,ms=[];if(D.util)ms.push(`${D.util} buried ${D.util===1?'line':'lines'} got cut`);if(D.ruts>8)ms.push('there are tire ruts in the lawn');if(D.knock)ms.push('things got run over');add(12,1-D.util*.5-clamp((D.ruts-8)/120,0,.6)-D.knock*.2,ms.length?`${ms.join(' and ').replace(/^./,c=>c.toUpperCase())}.`:'The yard is as nice as you found it.');
+  if(j.hits)add(16,1-.4-j.hits*.2,j.hits>1?`You hit the customer with a hammer ${j.hits} times.`:'You hit the customer with a hammer.');if(j.coat!=null)add(7,1-j.cover,`The customer is ${STAINS[j.coat][0].toLowerCase()} now. They did not ask for that.`);
   if(j.nag)add(3,.3,'They had to explain the job twice.');return{t:tot/wt,out};}
 function inspect(){const j=J();if(!site()){toast('Go to the house first.',1);card(null);return;}const r=score(j);audio();mumble(j.pitch,8);
   if(r.miss){bad();card('rep',head(`${esc(j.who)} is not signing yet`)+r.miss.map(m=>`<p class="ck low">${m}</p>`).join('')+`<button class="big" data-x>Back to work</button>`);return;}
-  const st=Math.max(.5,Math.round(r.t*10)/2),fin=Math.max(0,Math.round(j.price*(.35+.65*r.t)-j.dep)),tip=r.t>.93?Math.round(j.price*.1):0;S.cash+=fin+tip;S.done++;S.stars.push(st);if(S.stars.length>30)S.stars.shift();S.last={type:j.F.type,H:j.F.H};const F=j.F;dropMesh(F);dropMesh(j.old);F.lot=j.lot;meshFence(F);S.built.push(F);S.job=null;callT=7;if(S.built.length>16)dropMesh(S.built.shift());
+  const st=Math.max(.5,Math.round(r.t*10)/2),fin=Math.max(0,Math.round(j.price*(.35+.65*r.t)-j.dep)),tip=r.t>.93&&!j.hits?Math.round(j.price*.1):0;S.cash+=fin+tip;S.done++;S.stars.push(st);if(S.stars.length>30)S.stars.shift();S.last={type:j.F.type,H:j.F.H};const F=j.F;dropMesh(F);dropMesh(j.old);F.lot=j.lot;meshFence(F);S.built.push(F);S.job=null;callT=7;if(S.built.length>16)dropMesh(S.built.shift());
   for(let i=0;i<60;i++)bit(me.x+R()*8-4,hAt(me.x,me.z)+7+R()*4,me.z+R()*8-4,R()*8-4,6+R()*6,R()*8-4,[.2,.02,.14],pick([[1,.45,.1],[.2,.6,.85],[.95,.8,.2],[.9,.3,.5]]),4);ding();for(let i=0;i<4;i++)tone([523,659,784,1047][i],.25,.12,'triangle',0,.2+i*.12);
-  const say=r.t>.93?'That is the nicest fence on the block. Here is a little extra.':r.t>.8?'Looks good. I will tell people about you.':r.t>.6?'It is a fence. I will give you that.':'My cousin could have done this. My cousin is nine.';
+  const say=j.hits?'The fence is fine. You are not. Please leave.':j.coat!=null?'Nice fence. This paint had better wash off.':r.t>.93?'That is the nicest fence on the block. Here is a little extra.':r.t>.8?'Looks good. I will tell people about you.':r.t>.6?'It is a fence. I will give you that.':'My cousin could have done this. My cousin is nine.';
   card('rep',head(`${st} out of 5 stars`)+`<p>${esc(j.who)} says: ${say}</p>`+r.out.map(([s,t])=>`<p class="ck${s>.8?'':s>.45?' mid':' low'}">${t}</p>`).join('')+`<p>They paid the last ${money(fin)}${tip?` and a ${money(tip)} tip`:''}. You have ${money(S.cash)}.</p><button class="big" data-x>Next job</button>`);save();}
 // =============== the lumber yard
 let shopT=null;function shop(){const j=J();if(!shopT)shopT=j?j.type:'priv';const T=TYPES[shopT],w=weight();const it=k=>{const[n,c,lb]=nameOf(k),st=k.endsWith(':fill')?10:1;return`<div class="it"><div>${n}<small>${money(c)==='$'+c?money(c):'$'+c.toFixed(2)} each, ${lb} lb</small></div><button data-b="${k}" data-n="${-st}" aria-label="Put back">&minus;</button><span>${Math.floor(S.inv[k]||0)}</span><button data-b="${k}" data-n="${st}" aria-label="Load">+</button></div>`;};
@@ -808,7 +825,7 @@ function moveEnd(n){const F=J().F,ss=segs().filter(s=>[s.a,s.b].some(e=>hyp(e[0]
 function endPt(e){if(!PT_.has(e.pointerId))return;PT_.delete(e.pointerId);if(dragS&&!dragS.fb&&!dragS.mv&&dragS.b&&e.type==='pointerup')newString(dragS.a,dragS.b);dragS=null;if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<350&&!me.in)tapAt(tap[0],tap[1]);if(tap&&me.in){const t=performance.now();if(t-lastTap<350)camT.yaw=0;lastTap=t;}tap=null;}
 cv.addEventListener('pointerup',endPt);cv.addEventListener('pointercancel',endPt);
 cv.addEventListener('wheel',e=>{e.preventDefault();const c=cam();c.dist=clamp(c.dist*Math.exp(e.deltaY*.001)+(c.dist<1&&e.deltaY>0?1:0),.1,me.in?200:150);},{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
-function tapAt(x,y){if(LVP)return;const g=hitGround(x,y);if(!g||g[2]>400)return;const j=J(),F=j&&j.F;if(TOOL==='ham'&&j&&site()&&hyp(g[0]-me.x,g[1]-me.z)<16){if((j.old&&hammer(j.old,g))||hammer(F,g)){done0();return;}}
+function tapAt(x,y){if(LVP)return;const g=hitGround(x,y);if(TOOL==='ham'&&J()&&custD()<6){const c=toScreen(cust.x,hAt(cust.x,cust.z)+3,cust.z);if(c&&hyp(c[0]-x,c[1]-y)<70&&cust.fall<=0){whack();return;}}if(!g||g[2]>400)return;const j=J(),F=j&&j.F;if(TOOL==='ham'&&j&&site()&&hyp(g[0]-me.x,g[1]-me.z)<16){if((j.old&&hammer(j.old,g))||hammer(F,g)){done0();return;}}
   let t=[g[0],g[1]];if(F&&(TOOL==='dig'||TOOL==='post')){let d=Math.max(2.5,g[2]*.06);for(const p of F.posts){const q=hyp(p.x-g[0],p.z-g[1]);if(q<d){d=q;const a=Math.atan2(me.x-p.x,me.z-p.z);t=[p.x+Math.sin(a)*2.4,p.z+Math.cos(a)*2.4];}}}WALK=t;walkT=hyp(t[0]-me.x,t[1]-me.z)/9+1.5;}
 const KD={};addEventListener('keydown',e=>{if(openCard){if(e.key==='Escape')card(null);return;}if(e.repeat)return;const k=e.key.toLowerCase();KD[k]=1;if(k===' '){e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();if(LVP)startPour();else if(!me.in&&J()){HOLD=['dig','board','paint','ham'].includes(TOOL);if(TOOL!=='ham')press();}}if(k==='e')me.in?getOut():getIn();if(k==='q')secondary();if(k==='v')view();const n='1234567890'.indexOf(k);if(n>=0&&k)setTool(TOOLS[n][0]);if(k.startsWith('arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();KD[k]=0;if(k===' '){HOLD=false;POUR=false;}});addEventListener('blur',()=>{for(const k in KD)KD[k]=0;HOLD=false;GAS=0;POUR=false;});
@@ -827,7 +844,7 @@ function panels(){const j=J(),dr=me.in;const k=[dr,TOOL,MODE,GW,!!LVP,S.stain,dT
 function stepProps(dt){for(const p of PROPS){if(p.t>.4){p.vy=(p.vy||0)-26*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=p.vy<-3?-p.vy*.35:0;const f=Math.exp(-dt*(p.k==='ball'?.6:2.6));p.vx*=f;p.vz*=f;}const s=hyp(p.vx,p.vz);p.t=p.k==='ball'?(s<.4?0:.41):Math.min(1.55,p.t+dt*4);if(p.k==='ball')p.a+=s*dt;}
     const h=hAt(p.x,p.z)+p.y,g=PG_[p.k];if(hyp(p.x-CC.x,p.z-CC.z)<260)draw(g,M4.trs(p.x,h+(p.t>.4&&p.k!=='ball'?.5*Math.sin(Math.min(1.55,p.t)):0),p.z,p.a,p.t>.4&&p.k!=='ball'?p.t:0));}}
 const CC={x:0,y:0,z:0,yaw:0,pitch:0,dist:20};
-function tick(dt){TNOW+=dt;keys();if(started&&!openCard){callFlow(dt);const ts=me.in?clamp(wAng/2,-1,1):0;STEER+=(ts-STEER)*Math.min(1,dt*9);if(wid===null&&!(KD.arrowleft||KD.arrowright||KD.a||KD.d))wAng*=Math.exp(-dt*5);if(me.in){drive(dt);me.x=tk.x;me.z=tk.z;}else{if(Math.abs(tk.v)>.01)tk.v=0;if(!LVP){walk(dt);}else WSW*=.8;}DIGGING-=dt;SPRAY-=dt;holding(dt);leveling(dt);helper(dt);
+function tick(dt){TNOW+=dt;keys();if(started&&!openCard){callFlow(dt);const ts=me.in?clamp(wAng/2,-1,1):0;STEER+=(ts-STEER)*Math.min(1,dt*9);if(wid===null&&!(KD.arrowleft||KD.arrowright||KD.a||KD.d))wAng*=Math.exp(-dt*5);if(me.in){drive(dt);me.x=tk.x;me.z=tk.z;}else{if(Math.abs(tk.v)>.01)tk.v=0;if(!LVP){walk(dt);}else WSW*=.8;}DIGGING-=dt;SPRAY-=dt;holding(dt);people(dt);leveling(dt);helper(dt);
     const j=J();if(j){if(j.util===1){locT-=dt;if(locT<=0){j.util=2;warnAll();ding();const w=j.F.posts.filter(p=>p.warn).length;toast(w?'Lines are painted. Red flags are too close to one.':'The buried lines are painted.');save();}}if(j.F)for(const p of j.F.posts)if(p.cure>0){p.cure-=dt;if(p.cure<=0){p.cure=0;j.F.dp=1;}}}}
   for(let i=geyser.length-1;i>=0;i--){const g=geyser[i];g.t-=dt;if(g.t<=0){geyser.splice(i,1);continue;}const y=hAt(g.x,g.z);for(let k=0;k<(g.n==='Water'?6:2);k++){if(g.n==='Water')bit(g.x,y+.3,g.z,R()*5-2.5,19+R()*7,R()*5-2.5,[.16,.3,.16],[.62,.82,.95],1.7);else if(g.n==='Gas')bit(g.x,y+.3,g.z,R()*3-1.5,9+R()*4,R()*3-1.5,[.5,.5,.5],[.88,.87,.7],.7);else bit(g.x,y+.4,g.z,R()*12-6,6+R()*7,R()*12-6,[.08,.08,.08],R()<.5?[1,.95,.4]:[.7,.9,1],.6);}if(R()<dt*8)hiss(g.n==='Water'?900:g.n==='Gas'?3000:2200,.2,.25);}
   stepBits(dt);loop('eng',me.in&&started&&!openCard?.045+.05*Math.abs(tk.v)/45+(GAS>0?.03:0):0,38+Math.abs(tk.v)*2.4);loop('aug',DIGGING>0?.07:0,S.up.auger||S.up.big?85:34);loop('dirt',DIGGING>0?.12:0);loop('spray',SPRAY>0?.08:0);loop('pour',POUR?.2:0);
@@ -841,7 +858,7 @@ function scene(){const j=J(),y=yawNow();yawNow0=y;const c=cam();CC.x=me.x;CC.z=m
   if(!me.in&&c.dist>2.2){const f=LVP||DIGGING>0,ha=HOLD&&(TOOL==='board'||TOOL==='ham')||Q.length;const arm=f?1.1:ha?1.2+Math.sin(TNOW*26)*.45:SPRAY>0?1+Math.sin(TNOW*6)*.35:null;drawPerson(ME,me.x,me.z,me.h,WPH,WSW,arm);const M=M4.trs(me.x,hAt(me.x,me.z),me.z,me.h),dp=DIGGING>0?digT():null;
     if(dp)draw(T_AUG,M4.trs(dp.x,dp.g+3.1-dp.d/12,dp.z,TNOW*14));else if(TOOL==='dig')draw(T_AUG,M4.mul(M,M4.trs(1.15,3.4,.3,0,.15)));else if(!f&&(TOOL==='board'||TOOL==='beam'||TOOL==='ham'))draw(S.up.gun&&TOOL!=='ham'?T_GUN:T_HAM,M4.mul(M,arm!=null?M4.trs(.9,4.3,1.7,0,arm*.7):M4.trs(1.02,2.7,.2)));else if(TOOL==='pin')draw(T_WAND,M4.mul(M,M4.trs(1,2.7,.5)));else if(TOOL==='paint')draw(S.up.spray?T_GUN:T_BR,M4.mul(M,arm!=null?M4.trs(.9,4.1,1.7,0,1):M4.trs(1.02,2.7,.2)));}
   if(rusty.on){drawPerson(HAND,rusty.x,rusty.z,rusty.h,rusty.ph,rusty.sw,rusty.dig?1.1:null);if(rusty.dig&&rusty.p)draw(T_AUG,M4.trs(rusty.p.x,rusty.p.g+3.1-rusty.p.d/12,rusty.p.z,TNOW*12));}
-  if(j){const L=lotJ(),[x,z]=L.w(5,21);drawPerson(CUST[j.lot%3],x,z,Math.atan2(me.x-x,me.z-z),TNOW,.04,null);PINL.forEach((p,i)=>{if(j.pins[i]){const[a,b]=L.w(...p);draw(PIN,M4.trs(a,hAt(a,b),b));}});if(!site()){const[a,b]=L.w(0,-14);draw(ARROW,M4.trs(a,hAt(a,b)+9+Math.sin(TNOW*3)*1.2,b,TNOW*1.5,0,0,1.5),null,1);}}
+  if(j){const L=lotJ();drawCust();PINL.forEach((p,i)=>{if(j.pins[i]){const[a,b]=L.w(...p);draw(PIN,M4.trs(a,hAt(a,b),b));}});if(!site()){const[a,b]=L.w(0,-14);draw(ARROW,M4.trs(a,hAt(a,b)+9+Math.sin(TNOW*3)*1.2,b,TNOW*1.5,0,0,1.5),null,1);}}
   drawGuide();}
 let last=0,slow=0,nf=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||.016);if(t-last>30&&t-last<200)slow++;last=t;if(++nf>=90){if(slow>60&&QUAL>1){QUAL=QUAL>1.3?1.25:1;}nf=0;slow=0;}if(document.hidden)return;tick(dt);scene();pets(dt);stepProps(dt);render(CC);panels();if(me.in)drawWheel();if(LVP)levelUI();if(nf%4===0)minimap();}
 $('go').onclick=()=>{audio();started=true;$('start').hidden=true;callT=1.6;save();};
