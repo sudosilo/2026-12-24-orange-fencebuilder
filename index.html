@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- ORANGE PHONE EDIT: Fence Builder Simulator v4 -->
+<!-- ORANGE PHONE EDIT: Fence Builder Simulator v5, shared town -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3ead8">
@@ -37,6 +37,7 @@ header button{height:43px;width:52px;font-size:23px;color:var(--deep)}
 #belt svg{width:21px;height:21px;fill:none;stroke:var(--deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #belt button.on{background:var(--or);border-color:var(--deep);color:#2b1200}#belt button.on svg{stroke:#2b1200}
 #belt button.nx{border-color:var(--grn)}
+input{display:block;width:100%;min-height:46px;font:inherit;padding:6px 11px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);margin-top:4px;user-select:text;-webkit-user-select:text}
 #ctl{position:absolute;left:0;right:0;bottom:0;height:160px;pointer-events:none}
 #ctl>*{pointer-events:auto;position:absolute}
 #joy{left:12px;bottom:14px;width:136px;height:136px;border-radius:50%;background:#fffaf0bb;border:2px solid var(--line);touch-action:none}
@@ -53,7 +54,7 @@ header button{height:43px;width:52px;font-size:23px;color:var(--deep)}
 #ped .col{display:grid;gap:6px}
 #bGo{height:140px;background:var(--grn)!important;color:#fff;border-color:#245223!important;font-size:19px!important}
 #bRev{height:92px}
-#lvl{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-top:4px solid var(--or);padding:10px 12px 14px;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) 62px 104px;gap:10px;max-width:520px;margin:0 auto}
+#lvl{position:absolute;left:0;right:0;bottom:0;background:rgba(255,250,240,.98);border-top:4px solid var(--or);padding:10px 12px 14px;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) 62px 104px;gap:10px;max-width:520px;margin:0 auto}
 #lvl p{grid-column:1/-1;margin:0;font-size:15px;min-height:40px;line-height:1.3}
 #bub{width:100%;height:150px;touch-action:none;border-radius:12px;display:block}
 #hgt{width:62px;height:150px;touch-action:none;border-radius:10px;display:block}
@@ -128,6 +129,7 @@ header button{height:43px;width:52px;font-size:23px;color:var(--deep)}
 <div class="card" id="shop" hidden><div></div></div>
 <div class="card" id="bmap" hidden><div></div></div>
 <div class="card" id="rep" hidden><div></div></div>
+<div class="card" id="acct" hidden><div></div></div>
 <div class="card" id="info" hidden><div>
   <div class="mh"><h2>How it works</h2><button class="x" data-x aria-label="Close">&#10005;</button></div>
   <p>The phone rings and a neighbor wants a fence. Ask questions before you say yes, because the clipboard only holds what they told you. Name your price, then drive over.</p>
@@ -140,7 +142,7 @@ header button{height:43px;width:52px;font-size:23px;color:var(--deep)}
   <p>If you make a mistake, the hammer takes things apart. It works on more than fences, and you pay for what you break. The lumber yard straightens out trucks. When the whole run is up, call the customer out from the clipboard.</p>
   <p>Drag the picture to look around and pinch to zoom. Tap the ground and your worker walks there. On a keyboard the arrows move, the space bar works, E gets in and out, Q is the small button and V is the view.</p>
   <p>Past the last houses it is all open land. Pull a string anywhere out there and build as much as you like. Materials never run out on open land. Notes has a button to pack up, and then the phone starts ringing again.</p>
-  <p>Every fence you finish stays up, and your place is saved on this phone.</p>
+  <p>Every fence you finish stays up, and your place is saved on this phone. The sprinkler game uses this same neighborhood, so lawns you water over there are green here, and your fences stand over there.</p>
 </div></div>
 <script>
 'use strict';
@@ -469,11 +471,41 @@ function layRun(F,sg){const L=hyp(sg.b[0]-sg.a[0],sg.b[1]-sg.a[1]),pt=s=>[mix(sg
 function unlay(F,sg){for(const b of F.bays)if(b.seg===sg.id&&b.g){const i=FENCES.indexOf(b.g);if(i>=0)FENCES.splice(i,1);}F.bays=F.bays.filter(b=>b.seg!==sg.id);F.posts=F.posts.filter(p=>p.st>0||p.d>0||F.bays.some(b=>b.p===p.id||b.q===p.id));levelOf(F);F.dp=1;}
 const segDug=(F,sg)=>F.bays.some(b=>b.seg===sg.id&&[b.p,b.q].some(i=>{const p=P_(F,i);return p.d>0||p.st>0;}));
 
+// =============== TOWN SAVE v1. the same block goes in every trade game on this map
+// each trade keeps one layer of the town. a game writes its own layer and only reads the others
+const TOWN=(()=>{const U='https://vogxdikogfaxhwcgajfg.supabase.co/rest/v1/rpc/',AK='sb_publishable_b9N7M8W5NpGgsus1ZUQgaw_3QQBxFm1',PRE='town-layer-';
+  const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}},wr=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const T={acct:rd('town-account'),live:false,busy:false,last:0};
+  const call=async(fn,b,keep)=>{const r=await fetch(U+fn,{method:'POST',headers:{apikey:AK,'Content-Type':'application/json'},body:JSON.stringify(b),keepalive:!!keep});if(!r.ok)throw new Error('town '+r.status);return r.json();};
+  T.get=t=>{const o=rd(PRE+t);if(o&&Array.isArray(o.layer))return o.layer;if(t==='fence'){const f=rd('fencebuilder-save');if(f)return[...(f.built||[]),...(f.land||[])];}return[];};
+  T.put=(t,layer)=>{const s=JSON.stringify(layer),o=rd(PRE+t);if(o&&JSON.stringify(o.layer)===s)return;wr(PRE+t,{at:Date.now(),layer});};
+  T.probe=async()=>{try{const r=await call('town_load',{p_token:'',p_trade:'x'});T.live=r&&r.error==='token';}catch(e){T.live=false;}return T.live;};
+  // gives back this trade's own save when the account has a newer one than this phone
+  T.pull=async t=>{if(!T.acct)return null;const r=await call('town_load',{p_token:T.acct.token,p_trade:t});if(r.error){if(r.error==='token'){T.acct=null;wr('town-account',null);}return null;}
+    for(const k in r.layers){const c=r.layers[k],at=Date.parse(c.at),o=rd(PRE+k);if(k!==t&&(!o||at>o.at))wr(PRE+k,{at,layer:c.layer});}
+    const own=r.layers[t],sy=rd('town-synced-'+t)||0;if(own&&r.save&&Date.parse(own.at)>sy)return{save:r.save,layer:own.layer,at:Date.parse(own.at)};return null;};
+  T.take=(t,g,key)=>{wr(key,g.save);wr(PRE+t,{at:g.at,layer:g.layer});wr('town-synced-'+t,g.at);wr('town-unsent-'+t,null);};
+  T.push=async(t,layer,save,keep)=>{if(!T.acct||T.busy)return false;T.busy=true;const n0=T.n;try{const r=await call('town_save',{p_token:T.acct.token,p_trade:t,p_layer:layer,p_save:save},keep);if(r.ok){wr('town-synced-'+t,Date.parse(r.at));if(T.n===n0)wr('town-unsent-'+t,null);T.last=Date.now();}return!!r.ok;}catch(e){return false;}finally{T.busy=false;}};
+  T.n=0;T.mark=t=>{T.n++;if(T.acct)wr('town-unsent-'+t,1);};T.unsent=t=>!!rd('town-unsent-'+t);
+  T.join=async(n,p,isNew)=>{const r=await call('town_join',{p_name:n,p_pass:p,p_new:isNew});if(r.token){T.acct={name:r.name,token:r.token};wr('town-account',T.acct);for(let i=localStorage.length;i--;){const k=localStorage.key(i);if(k&&k.startsWith('town-synced-'))localStorage.removeItem(k);}}return r;};
+  T.leave=()=>{T.acct=null;wr('town-account',null);};
+  T.html=()=>T.acct?`<p>Signed in as ${esc(T.acct.name)}. Everything you build here also shows up in the other games on this map.</p><button class="big" data-w="sync">Save my town now</button><button class="big no gap" data-w="out">Sign out on this phone</button><p id="townmsg" class="gap" role="status"></p>`
+    :`<p>One account holds your whole town. Build something in one game and it is standing there in the next one, on any phone.</p><p><label>Name<input id="tn" maxlength="24" autocomplete="username" autocapitalize="none"></label></p><p><label>Password, six letters or more<input id="tp" type="password" maxlength="72" autocomplete="current-password"></label></p><div class="two"><button class="big" data-w="in">Load my town</button><button class="big alt" data-w="new">Make an account</button></div><p id="townmsg" class="gap" role="status">There is no email on file, so nobody can reset a lost password. Write it down.</p>`;
+  T.err={name:'Names are 3 to 24 letters or numbers.',pass:'The password needs at least six letters.',taken:'Somebody already has that name.',wrong:'That name and password do not go together.',wait:'Too many tries. Wait ten minutes.',busy:'Too many new accounts right now. Try again later.'};
+  return T;})();
+// ORANGE PHONE EDIT v5, sprinklers and lawns built in the other game
+let WLAY=[];function showWater(){for(const q of WLAY){const i=FENCES.indexOf(q);if(i>=0)FENCES.splice(i,1);}WLAY=[];for(const F of TOWN.get('water')){try{const m=new Mesh();m.at(0,0,0,0);if(F.box){const b=F.box,y=hAt(b.x,b.z);m.box(b.x-.9,y-.4,b.z-.65,b.x+.9,y+.14,b.z+.65,[.2,.5,.3]);m.box(b.x-.78,y+.14,b.z-.53,b.x+.78,y+.17,b.z+.53,[.28,.62,.38]);}
+  for(const[x,z,t]of F.hs||[]){const y=hAt(x,z);if(t==='bub'){m.cyl(x,y-.2,z,.06,.06,.6,6,[.2,.2,.22]);m.cyl(x,y+.38,z,.16,.12,.14,8,[.15,.45,.3]);}else m.cyl(x,y-.3,z,.2,.2,.36,8,[.15,.15,.17]);}
+  for(const[x,z]of F.pts||[]){const y=hAt(x,z);stamp(x,z,1.9,'#5d4028');m.m=6;m.ball(x,y+.9,z,1.05,1,1.05,7,[.46,.8,.32],.4);m.m=8;for(let i=0;i<6;i++){const a=i*1.05;m.ball(x+Math.cos(a)*.8,y+1.05+(i%3)*.28,z+Math.sin(a)*.8,.17,.17,.17,5,[.95,.35,.5]);}m.m=0;}
+  for(const a of F.areas||[]){const f=(q,c)=>{G2.fillStyle=c;G2.fillRect(q[0],q[1],q[2]-q[0],q[3]-q[1]);};f(a,'#5c9a3a');for(let x=a[0];x<a[2]-.1;x+=5)f([x,a[1],Math.min(a[2],x+2.5),a[3]],((x-a[0])/5&1)===0?'rgba(150,200,90,.22)':'rgba(0,0,0,0)');const e=[(a[0]+TWX)*TS|0,(a[1]+TWZ)*TS|0,Math.ceil((a[2]+TWX)*TS),Math.ceil((a[3]+TWZ)*TS)];gdirty=gdirty?[Math.min(e[0],gdirty[0]),Math.min(e[1],gdirty[1]),Math.max(e[2],gdirty[2]),Math.max(e[3],gdirty[3])]:e;}
+  if(m.d.length){const g=m.up();FENCES.push(g);WLAY.push(g);}}catch(e){}}}
+const TRADE='fence',THING='fences',showOthers=()=>showWater(),layer=()=>[...S.built,...S.land].map(strip),pack=()=>({...S,job:S.job&&{...S.job,F:strip(S.job.F),old:strip(S.job.old)},built:S.built.map(strip),land:S.land.map(strip)});let dirty=0;
+const cloud=keep=>{if(!TOWN.acct||!TOWN.live||!dirty||WIPE||TOWN.held)return;dirty=0;TOWN.push(TRADE,layer(),pack(),keep).then(ok=>{if(!ok)dirty=1;});};
 // =============== saved things
 let S={v:1,cash:240,done:0,stars:[],inv:{},up:{},truck:null,me:null,job:null,built:[],land:[],snd:true,stain:0};
 const KEY='fencebuilder-save';try{const g=JSON.parse(localStorage.getItem(KEY)||'null');if(g&&g.v===1)Object.assign(S,g);}catch(e){}
 const strip=F=>F&&{type:F.type,H:F.H,top:F.top,sp:F.sp,lvl:F.lvl,old:F.old,free:F.free,lot:F.lot,nid:F.nid,segs:F.segs,posts:F.posts.map(p=>{const{near,warn,...q}=p;for(const k of['x','z','g','ty','lx','lz','dh','d','cure'])q[k]=Math.round(q[k]*1000)/1000;return q;}),bays:F.bays.map(b=>({p:b.p,q:b.q,gate:b.gate,hung:b.hung,rails:b.rails,side:b.side,fill:b.fill,seg:b.seg}))};
-let WIPE=false;function save(){if(WIPE)return;try{const o={...S,job:S.job&&{...S.job,F:strip(S.job.F),old:strip(S.job.old)},built:S.built.map(strip),land:S.land.map(strip)};localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+let WIPE=false;function save(){if(WIPE)return;try{localStorage.setItem(KEY,JSON.stringify(pack()));TOWN.put(TRADE,layer());TOWN.mark(TRADE);dirty=1;}catch(e){}}
 if(!S.truck){const[x,z]=YARD.w(0,21);S.truck={x,z,h:YARD.ry+Math.PI,v:0,st:0};S.me={x:x+7,z:z,h:YARD.ry+Math.PI,in:1};S.inv={'priv:post':5,'priv:rail':10,'priv:fill':44,bag:10};}
 S.truck.v=0;
 
@@ -530,7 +562,7 @@ let ringT=0;
 const esc=s=>String(s).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');let toT=0;
 function toast(t,b){const e=$('toast');e.firstElementChild.textContent=t;e.className='on'+(b?' bad':'');toT=3.2;}
 const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
-const CARDS=['menu','clip','shop','bmap','rep','info'];let openCard=null;
+const CARDS=['menu','clip','shop','bmap','rep','info','acct'];let openCard=null;
 function card(id,html){for(const c of CARDS)$(c).hidden=c!==id;openCard=id;if(id&&html!=null){$(id).firstElementChild.innerHTML=html;$(id).scrollTop=0;}JOYV=[0,0];HOLD=false;GAS=0;if(!id)save();}
 const head=t=>`<div class="mh"><h2>${t}</h2><button class="x" data-x aria-label="Close">&#10005;</button></div>`;
 document.addEventListener('click',e=>{if(e.target.closest('[data-x]'))card(null);});
@@ -892,9 +924,16 @@ function bigmap(){card('bmap',head('The neighborhood')+'<div id="mapsc"><canvas 
   pin(c,tk.x,tk.z,10,'#1f6fae','#fff');if(!me.in)pin(c,me.x,me.z,6,'#fff','#2b2a25');const e=$('mapsc'),fx=j&&!j.free?LJ(j).x:me.x;e.scrollLeft=(clamp(fx,-800,800)+800)*.625-e.clientWidth/2;
   const a=$('allmap').getContext('2d');a.drawImage(MAPL,0,0,1000,1000);a.setTransform(.3125,0,0,.3125,500,500);fences(a,9);pin(a,tk.x,tk.z,30,'#1f6fae','#fff');if(!me.in)pin(a,me.x,me.z,20,'#fff','#2b2a25');if(j&&!j.free){const p=LJ(j).w(0,45);pin(a,p[0],p[1],28,'#ee6a1f','#fff');}}
 $('mapbox').onclick=bigmap;
-function menu(){card('menu',head('Menu')+`<p>${money(S.cash)}. ${S.done} ${S.done===1?'fence':'fences'} finished${S.stars.length?`, ${avg().toFixed(1)} stars on average`:''}.</p><button class="big alt" data-m="clip">Clipboard</button><button class="big alt gap" data-m="map">Map</button><button class="big alt gap" data-m="tow">Bring me and the truck to the lumber yard</button><button class="big alt gap" data-m="snd">Sound is ${S.snd?'on':'off'}</button><button class="big no gap" data-m="new">Start over with a new business</button>`);}
+function menu(){card('menu',head('Menu')+`<p>${money(S.cash)}. ${S.done} ${S.done===1?'fence':'fences'} finished${S.stars.length?`, ${avg().toFixed(1)} stars on average`:''}.</p><button class="big alt" data-m="clip">Clipboard</button><button class="big alt gap" data-m="map">Map</button>${TOWN.live?'<button class="big alt gap" data-m="town">Town account</button>':''}<button class="big alt gap" data-m="tow">Bring me and the truck to the lumber yard</button><button class="big alt gap" data-m="snd">Sound is ${S.snd?'on':'off'}</button><button class="big no gap" data-m="new">Start over with a new business</button>`);}
 $('menu').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(m==='clip')clipboard();if(m==='map')bigmap();if(m==='snd'){S.snd=!S.snd;menu();}if(m==='tow'){tk.x=yardPt[0];tk.z=yardPt[1];tk.h=YARD.ry+Math.PI;tk.v=0;me.in=1;LVP=null;camT.yaw=0;card(null);}
   if(m==='new'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Tap again to erase every fence and start over';return;}WIPE=true;try{localStorage.removeItem(KEY);}catch(e){}location.reload();}};
+// ---- the account card, the same in every trade game
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-m="town"]');if(b)townCard();});
+function townCard(m){card('acct',head('Town account')+TOWN.html());if(m)$('townmsg').textContent=m;}
+function townPull(first){return TOWN.pull(TRADE).then(g=>{showOthers();if(!g){dirty=1;cloud();return;}if(!S.done&&!S.job||!TOWN.unsent(TRADE)&&!first){WIPE=true;TOWN.take(TRADE,g,KEY);location.reload();return;}TOWN.held=g;card('acct',head('Two saves')+`<p>Your account has ${g.save.done||0} finished ${THING} and ${money(g.save.cash||0)}. This phone has ${S.done} and ${money(S.cash)}. Keep one.</p><button class="big" data-w="cl">Use the one from my account</button><button class="big alt gap" data-w="ph">Use the one on this phone</button>`);}).catch(()=>{});}
+$('acct').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w,msg=t=>{const q=$('townmsg');if(q)q.textContent=t;};if(w==='cl'){WIPE=true;TOWN.take(TRADE,TOWN.held,KEY);location.reload();return;}if(w==='ph'){TOWN.held=null;dirty=1;cloud();card(null);return;}if(w==='out'){TOWN.leave();townCard('Signed out. This phone keeps its copy.');return;}
+  if(w==='sync'){save();msg('Saving.');const ok=await TOWN.push(TRADE,layer(),pack());if(ok)dirty=0;msg(ok?'Saved.':'That did not go through. Check the signal and tap it again.');return;}
+  msg('One moment.');try{const r=await TOWN.join($('tn').value,$('tp').value,w==='new');if(!r.token){msg(TOWN.err[r.error]||'That did not work.');return;}save();townCard(w==='new'?'Your account is made. This town is saved in it.':'You are in.');dirty=1;if(w==='new')cloud();else await townPull(1);}catch(q){msg('No connection right now. Try again in a minute.');}});
 $('bMenu').onclick=menu;$('bInfo').onclick=()=>card('info');
 // =============== leveling a post
 const bub=$('bub'),hg=$('hgt'),dprC=(c)=>{const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth*q|0,h=c.clientHeight*q|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);return[x,c.clientWidth,c.clientHeight];};
@@ -960,7 +999,8 @@ function tick(dt){TNOW+=dt;keys();if(started&&!openCard){callFlow(dt);const ts=m
   for(let i=geyser.length-1;i>=0;i--){const g=geyser[i];g.t-=dt;if(g.t<=0){geyser.splice(i,1);continue;}const y=hAt(g.x,g.z);for(let k=0;k<(g.n==='Water'?6:2);k++){if(g.n==='Water')bit(g.x,y+.3,g.z,R()*5-2.5,19+R()*7,R()*5-2.5,[.16,.3,.16],[.62,.82,.95],1.7);else if(g.n==='Gas')bit(g.x,y+.3,g.z,R()*3-1.5,9+R()*4,R()*3-1.5,[.5,.5,.5],[.88,.87,.7],.7);else bit(g.x,y+.4,g.z,R()*12-6,6+R()*7,R()*12-6,[.08,.08,.08],R()<.5?[1,.95,.4]:[.7,.9,1],.6);}if(R()<dt*8)hiss(g.n==='Water'?900:g.n==='Gas'?3000:2200,.2,.25);}
   stepBits(dt);loop('eng',me.in&&started&&!openCard?.045+.05*Math.abs(tk.v)/45+(GAS>0?.03:0):0,38+Math.abs(tk.v)*2.4);loop('aug',DIGGING>0?.07:0,S.up.auger||S.up.big?85:34);loop('dirt',DIGGING>0?.12:0);loop('spray',SPRAY>0?.08:0);loop('pour',POUR?.2:0);
   if(toT>0){toT-=dt;if(toT<=0)$('toast').className='';}flushGround(dt);
-  shipT+=dt;if(shipT>12){shipT=0;if(started)save();}}
+  shipT+=dt;if(shipT>12){shipT=0;if(started)save();if(performance.now()-lastC>60000){lastC=performance.now();cloud();}}}
+let lastC=0;
 function scene(){const j=J(),y=yawNow();yawNow0=y;const c=cam();CC.x=me.x;CC.z=me.z;CC.yaw=y;CC.pitch=c.pitch;CC.dist=c.dist;CC.y=hAt(me.x,me.z)+(me.in?6:5.2);
   if(j){freshen(j.F);freshen(j.old);}bedMesh();
   // truck sits on the ground it is on
@@ -975,7 +1015,8 @@ function scene(){const j=J(),y=yawNow();yawNow0=y;const c=cam();CC.x=me.x;CC.z=m
 let last=0,slow=0,nf=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||.016);if(t-last>30&&t-last<200)slow++;last=t;if(++nf>=90){if(slow>60&&QUAL>1){QUAL=QUAL>1.3?1.25:1;}nf=0;slow=0;}if(document.hidden)return;tick(dt);scene();pets(dt);stepProps(dt);render(CC);panels();if(me.in)drawWheel();if(LVP)levelUI();if(nf%4===0)minimap();}
 $('go').onclick=()=>{audio();started=true;$('start').hidden=true;callT=1.6;save();};
 if(S.done||S.job){$('go').textContent='Back to work';$('start').querySelector('h2').textContent='The truck is right where you left it';$('start').querySelector('p').textContent=S.job&&S.job.free?'Your fence on the open land is waiting.':S.job?`${S.job.who} at ${addr(S.job)} is still waiting on a fence.`:`${S.done} ${S.done===1?'fence':'fences'} finished so far. The phone will ring soon.`;}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();for(const k in LOOP)loop(k,0);if(AC)AC.suspend();}else if(AC)AC.resume();});addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cloud(1);for(const k in LOOP)loop(k,0);if(AC)AC.suspend();}else{if(AC)AC.resume();showWater();}});addEventListener('pagehide',()=>{save();cloud(1);});
+showWater();TOWN.probe().then(ok=>{if(ok&&TOWN.acct)townPull();});
 if(location.hash!=='#test')requestAnimationFrame(frame);
 </script>
 </body>
